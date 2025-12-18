@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather & Air Quality Dashboard</title>
+
+<style>
+:root{
+  --bg:#2f2f2f;
+  --card:#3b3b3b;
+  --text:#ffffff;
+  --muted:#cfcfcf;
+  --accent:#ffd54f;
+  --good:#4caf50;
+  --fair:#8bc34a;
+  --moderate:#ffb300;
+  --poor:#ff7043;
+  --verypoor:#9c27b0;
+}
+body.light{
+  --bg:#f2f2f2;
+  --card:#ffffff;
+  --text:#111;
+  --muted:#555;
+}
+
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);transition:.3s}
+
+header{
+  padding:16px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.toggle{cursor:pointer}
+
+.container{padding:16px}
+
+.temp{font-size:64px;text-align:center;font-weight:bold}
+.sub{text-align:center;color:var(--muted);margin-bottom:20px}
+
+.card{
+  background:var(--card);
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:16px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+}
+
+.small-card{
+  background:rgba(0,0,0,.1);
+  border-radius:12px;
+  padding:12px;
+  text-align:center;
+}
+
+.hourly{
+  display:flex;
+  gap:12px;
+  overflow-x:auto;
+}
+
+.hour{
+  min-width:80px;
+  background:rgba(0,0,0,.1);
+  border-radius:12px;
+  padding:10px;
+  text-align:center;
+}
+
+.aqi{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.aqi span{font-size:36px;font-weight:bold}
+
+.aqi-bar{
+  height:8px;
+  border-radius:6px;
+  margin-top:8px;
+  background:linear-gradient(to right,#4caf50,#8bc34a,#ffb300,#ff7043,#9c27b0);
+}
+
+.sun-bar{
+  width:100%;
+  height:8px;
+  background:#555;
+  border-radius:6px;
+  overflow:hidden;
+  margin-top:6px;
+}
+
+.sun-progress{
+  height:100%;
+  width:0%;
+  background:linear-gradient(to right,#ffd54f,#ff9800);
+  transition:width .6s ease;
+}
+
+footer{
+  text-align:center;
+  font-size:12px;
+  color:var(--muted);
+  padding:16px;
+}
+
+input,button{
+  padding:10px;
+  border-radius:8px;
+  border:none;
+}
+
+button{
+  background:var(--accent);
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2 id="location">Loading...</h2>
+  <div class="toggle" onclick="toggleTheme()">🌙 / ☀️</div>
+</header>
+
+<div class="container">
+
+<div class="temp" id="temperature">--°</div>
+<div class="sub" id="condition">--</div>
+
+<!-- AQI -->
+<div class="card aqi">
+  <div>
+    <h3>Air Quality</h3>
+    <p id="aqiText">--</p>
+    <p id="healthAdvice" style="font-size:13px"></p>
+    <div class="aqi-bar"></div>
+  </div>
+  <span id="aqiValue">--</span>
+</div>
+
+<!-- Pollutants -->
+<div class="card">
+<h3>Air Pollutants (µg/m³)</h3>
+<div class="grid">
+  <div class="small-card">PM2.5<br><b id="pm25">--</b></div>
+  <div class="small-card">PM10<br><b id="pm10">--</b></div>
+  <div class="small-card">NO₂<br><b id="no2">--</b></div>
+  <div class="small-card">O₃<br><b id="o3">--</b></div>
+</div>
+</div>
+
+<!-- Hourly -->
+<div class="card">
+<h3>Hourly Forecast</h3>
+<div class="hourly" id="hourly"></div>
+</div>
+
+<!-- 7 Day -->
+<div class="card">
+<h3>7-Day Forecast</h3>
+<div class="hourly" id="daily"></div>
+</div>
+
+<!-- Details -->
+<div class="card">
+<h3>Details</h3>
+<div class="grid">
+  <div class="small-card">Humidity<br><b id="humidity">--%</b></div>
+  <div class="small-card">Wind<br><b id="wind">-- km/h</b></div>
+  <div class="small-card">Pressure<br><b id="pressure">-- hPa</b></div>
+  <div class="small-card">Visibility<br><b id="visibility">-- km</b></div>
+  <div class="small-card">Feels Like<br><b id="feels">--°</b></div>
+  <div class="small-card">Condition<br><b id="fog">--</b></div>
+</div>
+</div>
+
+<!-- Sun Cycle -->
+<div class="card">
+<h3>Sun Cycle</h3>
+
+<div style="display:flex;justify-content:space-between;font-size:14px">
+  <div>🌅 Sunrise<br><b id="sunrise">--</b></div>
+  <div>🌇 Sunset<br><b id="sunset">--</b></div>
+</div>
+
+<div style="margin-top:12px">
+  <div style="font-size:12px;color:var(--muted)">Daylight Progress</div>
+  <div class="sun-bar">
+    <div class="sun-progress" id="sunProgress"></div>
+  </div>
+</div>
+</div>
+
+<!-- Search -->
+<div class="card">
+<input id="cityInput" placeholder="Enter city">
+<button onclick="searchCity()">Search</button>
+</div>
+
+</div>
+
+<footer>Weather & AQI Dashboard • OpenWeather API</footer>
+
+<script>
+const API_KEY="0b67b4a450878b22051db3ef5c9ed4ba";
+
+function toggleTheme(){
+  document.body.classList.toggle("light");
+}
+
+async function fetchWeather(lat,lon,city){
+const w=await(await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`)).json();
+const f=await(await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`)).json();
+const a=await(await fetch(`https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`)).json();
+
+location.innerText=city||w.name;
+temperature.innerText=Math.round(w.main.temp)+"°";
+condition.innerText=w.weather[0].description;
+humidity.innerText=w.main.humidity+"%";
+wind.innerText=Math.round(w.wind.speed*3.6)+" km/h";
+pressure.innerText=w.main.pressure+" hPa";
+visibility.innerText=w.visibility/1000+" km";
+feels.innerText=Math.round(w.main.feels_like)+"°";
+fog.innerText=w.weather[0].main;
+
+// Sunrise / Sunset
+const sr=w.sys.sunrise*1000;
+const ss=w.sys.sunset*1000;
+sunrise.innerText=new Date(sr).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+sunset.innerText=new Date(ss).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+
+// Sun progress
+const now=Date.now();
+let progress=0;
+if(now>sr && now<ss){
+  progress=((now-sr)/(ss-sr))*100;
+}else if(now>=ss){progress=100;}
+sunProgress.style.width=progress+"%";
+
+// AQI
+const aq=a.list[0];
+aqiValue.innerText=aq.main.aqi;
+const map={1:"Good",2:"Fair",3:"Moderate",4:"Poor",5:"Very Poor"};
+aqiText.innerText=map[aq.main.aqi];
+healthAdvice.innerText=[
+"Enjoy outdoor activities",
+"Sensitive people should be cautious",
+"Reduce prolonged exertion",
+"Avoid outdoor activity",
+"Stay indoors, wear a mask"
+][aq.main.aqi-1];
+
+// Pollutants
+pm25.innerText=aq.components.pm2_5;
+pm10.innerText=aq.components.pm10;
+no2.innerText=aq.components.no2;
+o3.innerText=aq.components.o3;
+
+// Hourly
+hourly.innerHTML="";
+f.list.slice(0,6).forEach(h=>{
+const d=new Date(h.dt*1000);
+hourly.innerHTML+=`<div class="hour">${d.getHours()}:00<br>${Math.round(h.main.temp)}°</div>`;
+});
+
+// 7 Day
+daily.innerHTML="";
+const days={};
+f.list.forEach(x=>{
+const k=new Date(x.dt*1000).toDateString();
+if(!days[k])days[k]=x;
+});
+Object.values(days).slice(0,7).forEach(d=>{
+daily.innerHTML+=`<div class="hour">${new Date(d.dt*1000).toLocaleDateString('en',{weekday:'short'})}<br>${Math.round(d.main.temp)}°</div>`;
+});
+}
+
+function searchCity(){
+const c=cityInput.value;
+fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${c}&limit=1&appid=${API_KEY}`)
+.then(r=>r.json())
+.then(d=>fetchWeather(d[0].lat,d[0].lon,c));
+}
+
+navigator.geolocation.getCurrentPosition(p=>fetchWeather(p.coords.latitude,p.coords.longitude));
+</script>
+
+</body>
+</html>
